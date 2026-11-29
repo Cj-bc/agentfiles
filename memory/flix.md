@@ -180,3 +180,11 @@ Align with established APIs when the domain is well-known (like Java's java.time
 - `check` / `test` は、依存がなくても毎回 `packages.lock`（`[lock] version = 1` だけ）と `lib/cache` を作る。`lib/` は .gitignore に入れることが多いが、`packages.lock` は依存のハッシュを記録するのでコミットする。
 - 使っていない `use` はエラーにも警告にもならない。型を別のモジュールに移した後は、残った不要な `use` を自分で grep して消す。
 - テストの共通の補助関数は、`test/TestSupport.flix` に `mod TestSupport { pub def … }` と置けば、ほかのテストモジュールから `use TestSupport.{json, user}` で使える（`@Test` がなくてもよい）。補助関数は `pub def` にしないと参照できない。
+
+## effect かコールバックか（設計の判断方針）
+
+- **イベント的な通知で、その数が増えないと考えられるものは、effect ではなくコールバック（関数の引数）でよい。**
+  例：エージェントループの途中経過 `onMessage: Message -> Unit \ ef2`（コールバックの effect は型変数にして、呼び出し側が決める）。
+- **effect をむやみに増やさない。** 増やすと、より重要な effect（本当に副作用を持つもの）を見逃しやすくなる。
+
+出典：flix-agent#25 のコメントでオーナーが決めた（2026-11-29）。
