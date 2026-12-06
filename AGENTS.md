@@ -21,3 +21,8 @@ If you are working for this repository's owner, do following at the end of the s
 Read `.cursor/rules/pstack-models.mdc` for this repository's pstack model choices.
 The configuration uses Codex model names and separate reasoning efforts.
 Apply these choices only when a requested pstack workflow calls for delegation.
+
+# Commit cadence
+
+Complete work in small, independently reviewable units. Verify each unit and commit it before starting the next.
+Keep unrelated changes in separate commits. Stage explicit file paths and leave user-created or concurrent changes out of your commits.

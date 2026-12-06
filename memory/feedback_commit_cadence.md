@@ -14,3 +14,5 @@ type: feedback
 **Why:** User gave this as a standing instruction on 2026-04-23 after the initial hoogle-sharp commit. The intent is clean, reviewable history where each commit is "one small thing Claude did," and authorship of changes stays accurate — the user's edits stay on their own commits, not mixed into mine.
 
 **How to apply:** After completing a discrete unit of work (scaffold → test → fix → refactor, etc.), proactively commit even without being asked. Use explicit file paths to `git add`. If the task list has many small items, that's many commits, not one. Apply globally to every project this user works on.
+
+Reaffirmed on 2026-12-07 after the Git source reader implementation. Split existing work into reviewable commits now, and continue committing each small verified unit in future work.
