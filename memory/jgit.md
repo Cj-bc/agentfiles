@@ -1,6 +1,6 @@
 ---
 name: jgit
-description: JGit（5.13、Android / JVM）でアプリのデータを同期するときの罠 — 新しいリポジトリ同士の最初のコミットが同じハッシュになりうる、空の設定に差し替えると save() で NPE、マージコミットは writeMergeHeads → commit、bare リポジトリを file URI のリモートにしてテストする、バックグラウンドのスレッドに積んだ処理はテストで待ってから読む、Gradle でビルド時に秘密の値から Kotlin を生成する
+description: JGit（5.13、Android / JVM）でアプリのデータを同期するときの罠 — 新しいリポジトリ同士の最初のコミットが同じハッシュになりうる、空の設定に差し替えると save() で NPE、マージコミットは writeMergeHeads → commit、bare リポジトリを file URI のリモートにしてテストする、バックグラウンドのスレッドに積んだ処理はテストで待ってから読む、クラウドのグローバル設定のコミット署名でテストのコミットが失敗する、Gradle でビルド時に秘密の値から Kotlin を生成する
 type: reference
 ---
 
@@ -34,6 +34,10 @@ type: reference
 - リモートは `Git.init().setBare(true).setInitialBranch("main")` で作り、`dir.toURI().toString()`（`file:/...`）を URL に渡す。ネットワークなしで fetch / push まで確かめられる。
 - 読み書きを 1 本のスレッドに積む実装では、テストのスレッドから `Git.open` して HEAD を読む前に、キューを待つ（何かを読む suspend 関数を呼ぶ）。
   待たないと、まだコミットされていない HEAD を読んで、たまにだけ失敗する。
+- クラウドセッションでは、グローバルの git 設定が `commit.gpgsign=true` と `gpg.format=ssh` になっている（2026-12-07）。
+  JGit（7.8.0）はこの設定を読むので、テストの準備でコミットするだけで `UnsupportedSigningFormatException` になる（gitsourcereader の `JGitProbeTest`）。
+  変更とは関係のない失敗なので、`git config --global --get-regexp 'gpg|sign'` で確かめてから PR に「環境のせい」と書く。
+  テストのコードで防ぐなら、`git.commit().setSign(false)` を付ける（未検証、一般的な知識。`SystemReader` で空のユーザー設定に差し替える方法もあるが、上の `save()` の節に注意）。
 
 ## ビルド時に秘密の値から Kotlin のソースを生成する（Gradle、KMP、2026-10-23）
 `providers.environmentVariable(name).orElse(providers.fileContents(rootProject...file("local.properties")).asText.map { Properties().apply { load(StringReader(it)) }.getProperty(name).orEmpty() }).orElse("")`

@@ -1,6 +1,6 @@
 ---
 name: cloud-session
-description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する
+description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する、Android のビルド（gradlew の権限、android-37.0、JDK 25 は apt、429 はリトライのループ）
 type: reference
 ---
 
@@ -45,6 +45,7 @@ settingsEvaluated {
 }
 ```
 `FAIL_ON_PROJECT_REPOS` の設定でも、settings 側のリポジトリなので問題ない。
+auto mode では、この init スクリプトの書き込みが拒否されることがある（2026-12-07）。そのときは下の「Android アプリ……をビルドする」の節のリトライのループを使う。
 `nix build` の中の 429（Nix の FOD が直接取る）には効かない。そちらは [nix.md](nix.md) を参照。
 
 ## Android を含む KMP プロジェクトで Wasm だけを検証する
@@ -125,3 +126,15 @@ Playwright のページを開いたままにする小さな HTTP サーバー（
 - `/type` も上の「canvas を Playwright で操作するときの罠」のとおり ASCII だけ。
 - Compose のテキスト欄は、クリックしてから `Control+A` で全選択でき、そのまま `type` で置き換えられた。
 - Web 版にない機能（例: Android だけの同期）の画面は、scratchpad のコピーで偽の実装（インターフェースを満たすオブジェクト）を差し込み、起動時にデータを仕込んで出す。本物のリポジトリは触らない。
+
+## Android アプリ（AGP 9.5、compileSdk 37、JDK 25 のツールチェーン）をビルドする（2026-12-07、gitsourcereader）
+- `./gradlew` に実行権限が無いことがある（`Permission denied`）。`sh ./gradlew` で動く。ファイルの権限は変えない。
+- `platforms;android-37` という名前のパッケージは無い。`sdkmanager --list` で探すと `platforms;android-37.0` だった（`build-tools;37.0.0` と一緒に入れる）。
+- foojay のツールチェーン自動取得は `api.foojay.io`（と `api.adoptium.net`）が 403 で失敗する。
+  `apt-get install -y openjdk-25-jdk-headless` で入れて、`~/.gradle/gradle.properties` に
+  `org.gradle.java.installations.paths=/usr/lib/jvm/java-25-openjdk-amd64` を書けば通る。
+- Maven Central の 429 を避けるために上の「ミラー」の init スクリプトを書こうとしたら、auto mode の判定で拒否された（Undermining Oversight）。
+  代わりに、429 のときだけ 30 秒空けて同じタスクを繰り返すループをバックグラウンドで回した。
+  取れた分はキャッシュに残るので、数回のうちに通った。429 以外で失敗したらすぐ止める。
+- `compileDebugKotlin` は NDK なしで通る（ネイティブの grammar は jniLibs をまとめる段階でしか要らない）。APK は作れないので、端末での確認はしていないと PR に書く。
+- 一時的な HOME を作るつもりで `~/.gradle` をコピーしたら 1.2 GB になった。ディスクの割り当てが少ないので、キャッシュはコピーしない。

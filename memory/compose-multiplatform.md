@@ -48,6 +48,8 @@ Wasm の Compose は canvas に描画する。HTML 側の `font-family` は効�
   その位置に詰めてきた次の行に引き継がれ、次の行が削除の背景だけの表示になる（2026-10-16）。
   `LazyColumn` なら `items(key = ...)`。削除の背景は `state.dismissDirection` がその向きのときだけ描くと、角丸の行の角から背景の色が見えない（同日、画面で確認）。
 - `material-icons-core` は `compose.material3` の推移的依存として解決されていることが多いが、宣言していないので頼らない。
+- Android: 入力欄を画面の下（`Scaffold` の `bottomBar`）に置くとき、Activity が `enableEdgeToEdge()` だと `adjustResize` を指定していても画面は縮まず、キーボードが入力欄を隠す。
+  `bottomBar` の外側に `Modifier.imePadding()` を付ける。中の `BottomAppBar` が付けるナビゲーションバーの余白は、消費済みとして引かれるので二重にならない（2026-12-07、一般的な知識。コンパイルは通ったが、挙動は端末で確かめていない）。
 
 ## アイコンライブラリなしで SVG のアイコンを使う
 デザインの SVG（`<path d=...>` の線のアイコン）は、`ImageVector.Builder` に `addPath(pathData = addPathNodes(d), stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)` で
