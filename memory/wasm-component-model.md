@@ -9,9 +9,9 @@ type: reference
 **型付き配列のコピー**で届く（`Array` ではない）。ホスト側の検証は `instanceof Float32Array` などで書いてよい。
 確かめるには、生成された JS を `grep -n "new Float32Array("` で探す。
 
-ホストからゲストへ渡すときは、生成コードが2通りに分かれる（`realloc` の直後にある）:
-- `Array.isArray(val)` なら、要素を1つずつ検証して `DataView` で書き込む。普通の配列でも正しく渡る。
-- それ以外は `new Uint8Array(val.buffer || val, val.byteOffset, len * 4)` で、**バイト列をそのままコピーする**。
+ホストからゲストへ渡すときは、生成コードが 2 通りに分かれる（`realloc` の直後にある）:
+- `Array.isArray(val)` なら、要素を 1 つずつ検証して `DataView` で書き込む。普通の配列でも正しく渡る。
+- それ以外は `new Uint8Array(val.buffer || val, val.byteOffset, len * 要素のバイト数)` で、**バイト列をそのままコピーする**。
   そのため、要素の型が違う型付き配列（`list<f32>` に `Float64Array` など）を渡すと、エラーにならずに壊れた値が入る。
   ホストで値を作るときは、WIT と同じ型の型付き配列にするか、普通の配列にする。
 
