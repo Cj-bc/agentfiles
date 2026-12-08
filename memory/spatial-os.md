@@ -1,6 +1,6 @@
 ---
 name: spatial-os
-description: spatial-os（WebAssembly のアプリとコンポジタを WebGL2 / WebXR で動かす PoC）で作業するときの知見 — コンテナなしでのツールの入れ方、crate 名のハイフンと wasm のファイル名、コンポジタに画面と時刻を渡す frame-context、レイヤーを目からの距離で並べる方法、既存の失敗と整形のずれ
+description: spatial-os（WebAssembly のアプリとコンポジタを WebGL2 / WebXR で動かす PoC）で作業するときの知見 — コンテナなしでのツールの入れ方、crate 名のハイフンと wasm のファイル名、コンポジタに画面と時刻を渡す frame-context、レイヤーを目からの距離で並べる方法、Playwright でスマホのタッチを再現する方法、既存の失敗と整形のずれ
 type: reference
 ---
 
@@ -8,16 +8,16 @@ type: reference
 README はツールを `Containerfile` のコンテナで動かす前提だが、クラウドのセッションでは docker のデーモンが動いていない（`docker info` がクライアントしか出さない）。
 ホストに直接入れれば `deno task build` / `check` / `test` と `cargo test --workspace` がすべて通った。
 - Rust はリポジトリの `rust-toolchain.toml`（1.100.1、wasm32-unknown-unknown 付き）を rustup が最初の `cargo` で自動で入れる。
-- Deno: `https://dl.deno.land/release/v2.9.8/deno-x86_64-unknown-linux-gnu.zip` を取って展開し、`~/.local/bin` に置く（`unzip` が無ければ Python の `zipfile`）。GitHub の Releases は 302 で、dl.deno.land は 200 で直接取れた。
+- Deno: `https://dl.deno.land/release/v2.9.8/deno-x86_64-unknown-linux-gnu.zip` を取って展開し、`~/.local/bin` に置く（`unzip` が無ければ Python の `zipfile`）。dl.deno.land からは直接取れた。
 - wasm-tools: `cargo install --locked --root ~/.local wasm-tools@1.264.0`。数分かかるので、バックグラウンドで走らせて設計を進める。
 - 以降のコマンドは `export PATH=$HOME/.local/bin:$PATH` を付けて動かす。
 
 ## 構成の要点
 - コンポジタは `compositor-component` world で、`frame` を 1 フレームに 1 回呼ばれるだけ。入力は光線（ray）だけなので、平らな画面のピクセルや時刻は自分では分からない。
-  2026-12-08 に `frame-context`（単調増加の時刻 ms と、デスクトップのときの `screen`）を足した。XR では `screen` は無い。
-- アプリを閉じるのはホスト（`terminate`）。コンポジタからは `frame-result.dismissals` で頼む（ホストが ID を検証し、持ち主を次のフレームの頭で止める）。
+  2026-12-08 に spatial-os#7 で `frame-context`（単調増加の時刻 ms と、デスクトップのときの `screen`）を足した（main に入っていなければ、まだ無い）。XR では `screen` は無い。
+- アプリを閉じるのはホスト（`terminate`）。コンポジタからは spatial-os#7 以降、`frame-result.dismissals` で頼む（ホストが ID を検証し、持ち主を次のフレームの頭で止める）。
 - 新しいコンポジタは別 crate にして `scripts/build.ts` の `COMPONENTS` と `web/main.ts` の `COMPOSITORS` に足す。`?compositor=<名前>` は `compositor-<名前>` を選ぶ。
-- **crate 名にハイフンがあると、wasm のファイル名はアンダースコアになる**（`compositor-mobile` → `compositor_mobile.wasm`）。`build.ts` は当初 crate 名そのままで探していたので直した。
+- **crate 名にハイフンがあると、wasm のファイル名はアンダースコアになる**（`compositor-mobile` → `compositor_mobile.wasm`。`build.ts` は対応済み）。
 
 ## 平らな画面のレイヤーを、目からの距離で前後に並べる
 レンダラは四角形を深度テスト付きで描き、デコレーション（単色の板）は常に四角形のあとに描く。同じ平面に重ねると Z ファイティングになるし、描く順番では前後を決められない。

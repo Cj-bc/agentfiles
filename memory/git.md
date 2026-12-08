@@ -35,7 +35,7 @@ PR 側で新しく足したファイルの `use` が 8 か所壊れていた。g
 
 ## `stash --keep-index -u` で確かめたあとの `stash pop` が衝突する（2026-12-08、spatial-os）
 コミット前に「ステージした内容だけでテストが通るか」を確かめようと `git stash push --keep-index -u` → テスト → `git stash pop` としたら、
-`update-index --cacheinfo` で一部だけをステージしていたファイルが `CONFLICT (content)` になり、`UU` のまま残った。
+一部だけをステージしていたファイル（`--cacheinfo` でも `add -p` でも）が `CONFLICT (content)` になり、`UU` のまま残った。
 stash は消えずに残るので、作業ツリーの内容は `git show stash@{0}:<path> > <path>` で取り戻せる。新規ファイル（`-u` で入ったもの）は `stash@{0}^3` にある。
 取り戻したら `cmp` で stash と一致するのを確かめてから `git stash drop` し、ステージはやり直す。
 - 一部だけステージしたファイルがあるときは、この方法より上の「`git worktree add` で HEAD を別ディレクトリに出す」ほうが安全。
