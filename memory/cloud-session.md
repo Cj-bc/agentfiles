@@ -1,6 +1,6 @@
 ---
 name: cloud-session
-description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する、Android のビルド（gradlew の権限、android-37.0、JDK 25 は apt、429 はリトライのループ）
+description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する、Android のビルド（gradlew の権限、android-37.0、JDK 25 は apt、429 はリトライのループ）、KVM の無い環境で Android の画面を Robolectric と Roborazzi で撮る
 type: reference
 ---
 
@@ -138,3 +138,14 @@ Playwright のページを開いたままにする小さな HTTP サーバー（
   取れた分はキャッシュに残るので、数回のうちに通った。429 以外で失敗したらすぐ止める。
 - `compileDebugKotlin` は NDK なしで通る（ネイティブの grammar は jniLibs をまとめる段階でしか要らない）。APK は作れないので、端末での確認はしていないと PR に書く。
 - 一時的な HOME を作るつもりで `~/.gradle` をコピーしたら 1.2 GB になった。ディスクの割り当てが少ないので、キャッシュはコピーしない。
+
+## KVM の無いクラウドで Android（Compose）の画面を撮る（2026-12-08、gitsourcereader）
+`/dev/kvm` が無く、エミュレーターは実用にならない。Robolectric のネイティブ描画と Roborazzi で、JVM のテストとして画面を撮れた。
+- リポジトリを scratchpad にコピーし、コピー側の `app/build.gradle.kts` に `testImplementation` で `org.robolectric:robolectric:4.18.1`・`io.github.takahirom.roborazzi:roborazzi:1.81.0`／`roborazzi-compose:1.81.0`・`androidx.compose.ui:ui-test-junit4`、`debugImplementation` で `ui-test-manifest` を足す。
+  あわせて `unitTests.isIncludeAndroidResources = true` と、テスト JVM に `systemProperty("roborazzi.test.record", "true")` を設定する（Roborazzi の Gradle プラグインは要らない）。
+- テストクラスに `@GraphicsMode(NATIVE)` と `@Config(sdk = [36], qualifiers = "w393dp-h852dp-xxhdpi")` を付け、`createComposeRule()` で描いて `captureScreenRoboImage(path)` で保存する。
+  `ModalBottomSheet` の中身も 1 枚に写った（ダイアログは試していない）。シートは開いてから `mainClock.advanceTimeBy(1500)`。
+- 画面が DB などを持つ ViewModel を直接受け取るときは、コピー側でそのクラスを、同じ公開メソッドを持ち、状態を渡せる偽物に書き換える。依存しているほかのファイル（Activity や既存のテスト）はコピーから消す。
+- `-Dfoo=...` は Gradle の JVM に渡るだけで、テスト JVM には届かない。相対パスで保存すると `app/` からの相対になる。保存先を変えたいなら、テストのタスクに `systemProperty` で渡すか、絶対パスを書く。
+- 撮った画像は Artifact で公開し、PR の説明にリンクを書いた（上の「PR に画面のスクリーンショットを載せる」と同じ。今回は data URI でなく、index.html と PNG を別ファイルにして `publish_files` で出した）。
+- コピーの `settings.gradle.kts` に Maven Central のミラーを足すのも、auto mode では拒否された。足さずに実行したら通った。
