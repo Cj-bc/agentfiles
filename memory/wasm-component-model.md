@@ -1,6 +1,6 @@
 ---
 name: wasm-component-model
-description: WebAssembly コンポーネント（jco で JS に変換したもの）をブラウザで動かすときの知見 — jco-transpile 0.25 は Node 専用でブラウザでは変換できない、コンパイル済みの core module はページ内で使い回す（Cloudflare の静的配信は毎回再検証）、エクスポートを包んで呼び出しを記録するテスト
+description: WebAssembly コンポーネント（jco で JS に変換したもの）をブラウザで動かすときの知見 — jco-transpile 0.25 は Node 専用でブラウザでは変換できない、コンパイル済みの core module はページ内で使い回す（Cloudflare の文書では静的配信は毎回再検証）、エクスポートを包んで呼び出しを記録するテスト
 type: reference
 ---
 

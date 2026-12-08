@@ -30,4 +30,4 @@
 - [GitHub Actions](github-actions.md) — Action を SHA で固定する手順（`^{}` と公開日）、Environment の Secrets は各ジョブで読んで composite action に inputs で渡す（再利用可能なワークフローでは空で届いた）、Secrets と書き込み権限のジョブを分ける、setup-gradle のキャッシュ、actionlint、Android の署名を環境変数から、GitHub App の Web フローは secret が必須、インストール時の認可は state と PKCE を付けられず Setup URL は独自スキーム不可。ubuntu-latest は 2026-11 時点で Ubuntu 26.04 で coreutils が uutils（`/bin/sleep` を別名でコピーすると動かない）。コンフリクト中の PR には pull_request の CI が走らない。
 - [Nix](nix.md) — 作業前に既存パッケージが今のままで通るか確かめる（lock の hash のずれ）。クラウドでのフレーク入力の 403、FOD の証明書（`nix-store --add-fixed` で回避）、FOD をまとめて取ると 429（通らなければミラーから store を先に埋める）。
 - [kotlinx.serialization](kotlinx-serialization.md) — 引用符付きの数値 `"1,200"` を Long の 1 と読む。手で編集されうるデータでは数値リテラルかを自分で確かめる（「デコーダが受け付けるか」で書いた検証も同じ寛容さを引き継ぐ）。
-- [WebAssembly コンポーネント（jco）](wasm-component-model.md) — jco-transpile 0.25 は Node 専用でブラウザで変換できない。コンパイル済みの core module はページ内で使い回す（Cloudflare の静的配信は毎回再検証）。エクスポートを包んで呼び出しを記録するテスト。
+- [WebAssembly コンポーネント（jco）](wasm-component-model.md) — jco-transpile 0.25 は Node 専用でブラウザで変換できない。コンパイル済みの core module はページ内で使い回す（Cloudflare の文書では静的配信は毎回再検証）。エクスポートを包んで呼び出しを記録するテスト。

@@ -129,7 +129,7 @@ Playwright のページを開いたままにする小さな HTTP サーバー（
 ## Deno と wasm-tools は GitHub の Releases から入れる（2026-12-07）
 `https://github.com/denoland/deno/releases/download/v<版>/deno-x86_64-unknown-linux-gnu.zip` と
 `https://github.com/bytecodealliance/wasm-tools/releases/download/v<版>/wasm-tools-<版>-x86_64-linux.tar.gz` は取れた（Deno 2.9.8、wasm-tools 1.264.0 で確認）。展開して `/usr/local/bin` に置けば動く。
-同じセッションで、リポジトリに `rust-toolchain.toml` があると、最初の `rustup` の呼び出しで、そこに書かれた版（1.100.1）と target（`wasm32-unknown-unknown`）が自動で入った。
+リポジトリに `rust-toolchain.toml` があると、最初の `rustup toolchain list` の呼び出しで、そこに書かれた版（1.100.1）と target（`wasm32-unknown-unknown`）が自動で入った。
 Deno が npm や JSR を取るときは `DENO_CERT=/root/.ccr/ca-bundle.crt` を付ける。
 
 ## 開発サーバーは `run_in_background` で起動する（2026-12-07）
