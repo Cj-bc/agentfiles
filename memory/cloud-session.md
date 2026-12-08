@@ -1,6 +1,6 @@
 ---
 name: cloud-session
-description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する
+description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する、Deno と wasm-tools は GitHub の Releases から入れる、開発サーバーは run_in_background で起動する
 type: reference
 ---
 
@@ -125,3 +125,15 @@ Playwright のページを開いたままにする小さな HTTP サーバー（
 - `/type` も上の「canvas を Playwright で操作するときの罠」のとおり ASCII だけ。
 - Compose のテキスト欄は、クリックしてから `Control+A` で全選択でき、そのまま `type` で置き換えられた。
 - Web 版にない機能（例: Android だけの同期）の画面は、scratchpad のコピーで偽の実装（インターフェースを満たすオブジェクト）を差し込み、起動時にデータを仕込んで出す。本物のリポジトリは触らない。
+
+## Deno と wasm-tools は GitHub の Releases から入れる（2026-12-07）
+`https://github.com/denoland/deno/releases/download/v<版>/deno-x86_64-unknown-linux-gnu.zip` と
+`https://github.com/bytecodealliance/wasm-tools/releases/download/v<版>/wasm-tools-<版>-x86_64-linux.tar.gz` は取れた（Deno 2.9.8、wasm-tools 1.264.0 で確認）。展開して `/usr/local/bin` に置けば動く。
+リポジトリに `rust-toolchain.toml` があると、最初の `rustup toolchain list` の呼び出しで、そこに書かれた版（1.100.1）と target（`wasm32-unknown-unknown`）が自動で入った。
+Deno が npm や JSR を取るときは `DENO_CERT=/root/.ccr/ca-bundle.crt` を付ける。
+
+## 開発サーバーは `run_in_background` で起動する（2026-12-07）
+`(cmd &)` で起動したサーバーは、しばらくすると消えていた（環境のカーネル版が変わっていたので、コンテナが入れ替わったと思われる）。
+Bash ツールの `run_in_background` で起動したサーバーは、時間の上限（`timeout` で指定、最大 2 時間）で止まり、そのとき通知が来た。コンテナの入れ替わりでも通知が来るかは未確認。
+ブラウザで確かめる前に、`curl` でサーバーが応答するかを先に見る。
+
