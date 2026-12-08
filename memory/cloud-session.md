@@ -125,3 +125,9 @@ Playwright のページを開いたままにする小さな HTTP サーバー（
 - `/type` も上の「canvas を Playwright で操作するときの罠」のとおり ASCII だけ。
 - Compose のテキスト欄は、クリックしてから `Control+A` で全選択でき、そのまま `type` で置き換えられた。
 - Web 版にない機能（例: Android だけの同期）の画面は、scratchpad のコピーで偽の実装（インターフェースを満たすオブジェクト）を差し込み、起動時にデータを仕込んで出す。本物のリポジトリは触らない。
+
+## Deno と wasm-tools を入れる（2026-12-07）
+Rust は入っているが、Deno と wasm-tools がない環境がある。どちらもプロキシ越しに入れられた:
+- Deno 2.9.8：`curl -fsSL -o deno.zip https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip` で取り、`~/.cargo/bin` に展開する（もともと PATH に入っているので）。github.com のリリースは通る。
+- wasm-tools 1.264.0：`cargo install --locked wasm-tools@1.264.0`（約 2 分）。
+- jco や esbuild は、`deno task build` の中で npm から取れた。
