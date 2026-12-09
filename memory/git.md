@@ -1,6 +1,6 @@
 ---
 name: git
-description: git の罠 — 履歴を集計するとき `--all` は refs/stash まで含むので、数値が膨らむことがある。作業中に stash してベースラインを確かめず、worktree を使う。`add -p` が使えないときは、ステージしたい内容を作って `hash-object -w` → `update-index --cacheinfo` で一部だけをステージする。浅いクローンで `refusing to merge unrelated histories` が出たら `fetch --unshallow`。ベースを取り込んだら、コンフリクトがなくても型検査とテストを通す
+description: git の罠 — 履歴を集計するとき `--all` は refs/stash まで含むので、数値が膨らむことがある。作業中に stash してベースラインを確かめず、worktree を使う。`add -p` が使えないときは、ステージしたい内容を作って `hash-object -w` → `update-index --cacheinfo` で一部だけをステージする。浅いクローンで `refusing to merge unrelated histories` が出たら `fetch --unshallow`。ベースを取り込んだら、コンフリクトがなくても型検査とテストを通す。一部だけステージしたファイルがあると `stash --keep-index -u` からの `pop` が衝突する（`stash@{0}` から取り戻す）
 type: reference
 ---
 
@@ -32,3 +32,10 @@ type: reference
 テキストのコンフリクトはドキュメント 1 か所だけだったが、main 側で型が別のモジュールに移っていて（`AssistantMessage.ToolName` → `Identifier.ToolName`）、
 PR 側で新しく足したファイルの `use` が 8 か所壊れていた。git は別々のファイルの変更として自動マージするので、コンフリクトとしては出ない。
 マージコミットを作る前に、そのリポジトリの `check` / `test`（CI と同じもの）を走らせ、直した分もマージコミットに含める。
+
+## `stash --keep-index -u` で確かめたあとの `stash pop` が衝突する（2026-12-08、spatial-os）
+コミット前に「ステージした内容だけでテストが通るか」を確かめようと `git stash push --keep-index -u` → テスト → `git stash pop` としたら、
+一部だけをステージしていたファイル（`--cacheinfo` でも `add -p` でも）が `CONFLICT (content)` になり、`UU` のまま残った。
+stash は消えずに残るので、作業ツリーの内容は `git show stash@{0}:<path> > <path>` で取り戻せる。新規ファイル（`-u` で入ったもの）は `stash@{0}^3` にある。
+取り戻したら `cmp` で stash と一致するのを確かめてから `git stash drop` し、ステージはやり直す。
+- 一部だけステージしたファイルがあるときは、この方法より上の「`git worktree add` で HEAD を別ディレクトリに出す」ほうが安全。
