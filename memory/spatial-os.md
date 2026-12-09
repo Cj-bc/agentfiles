@@ -1,6 +1,6 @@
 ---
 name: spatial-os
-description: spatial-os（WebAssembly のアプリとコンポジタを WebGL2 / WebXR で動かす PoC）で作業するときの知見 — コンテナなしでのツールの入れ方、crate 名のハイフンと wasm のファイル名、コンポジタに画面と時刻を渡す frame-context、レイヤーを目からの距離で並べる方法、Playwright でスマホのタッチを再現する方法、既存の失敗と整形のずれ
+description: spatial-os（WebAssembly のアプリとコンポジタを WebGL2 / WebXR で動かす PoC）で作業するときの知見 — コンテナなしでのツールの入れ方、crate 名のハイフンと wasm のファイル名、コンポジタに画面と時刻を渡す frame-context、レイヤーを目からの距離で並べる方法、Playwright でスマホのタッチを再現する方法、状態表示を自動化が読んでいること、横スワイプで切り替えるときのアプリの並び、既存の失敗と整形のずれ
 type: reference
 ---
 
@@ -14,7 +14,7 @@ README はツールを `Containerfile` のコンテナで動かす前提だが�
 
 ## 構成の要点
 - コンポジタは `compositor-component` world で、`frame` を 1 フレームに 1 回呼ばれるだけ。入力は光線（ray）だけなので、平らな画面のピクセルや時刻は自分では分からない。
-  2026-12-08 に spatial-os#7 で `frame-context`（単調増加の時刻 ms と、デスクトップのときの `screen`）を足した（main に入っていなければ、まだ無い）。XR では `screen` は無い。
+  2026-12-08 に spatial-os#7 で `frame-context`（単調増加の時刻 ms と、デスクトップのときの `screen`）を足した（2026-12-09 に main へマージ済み）。XR では `screen` は無い。
 - アプリを閉じるのはホスト（`terminate`）。コンポジタからは spatial-os#7 以降、`frame-result.dismissals` で頼む（ホストが ID を検証し、持ち主を次のフレームの頭で止める）。
 - 新しいコンポジタは別 crate にして `scripts/build.ts` の `COMPONENTS` と `web/main.ts` の `COMPOSITORS` に足す。`?compositor=<名前>` は `compositor-<名前>` を選ぶ。
 - **crate 名にハイフンがあると、wasm のファイル名はアンダースコアになる**（`compositor-mobile` → `compositor_mobile.wasm`。`build.ts` は対応済み）。
@@ -30,6 +30,14 @@ README はツールを `Containerfile` のコンテナで動かす前提だが�
 - タップは `page.touchscreen.tap` でもよいが、スワイプは CDP の `Input.dispatchTouchEvent`（`touchStart` → `touchMove` を数十回 → `touchEnd`、`touchEnd` の `touchPoints` は空配列）で送る。間に `waitForTimeout` を挟むと速度も再現できる（弾く・ゆっくり持ち上げる、を区別するジェスチャの確認に要る）。
 - canvas に `touch-action: none` があれば、ブラウザのスクロールやズームに取られない。
 - WebGL のスクリーンショットでは `GPU stall due to ReadPixels` の警告がコンソールに出るが、無害。
+
+## ページの状態表示（`#status`）は自動化が読んでいる
+`.claude/skills/verify-spatial-os/scripts/drive.ts`（`doctor.ps1` もこれ経由）は、`#status` の文字が `ready` になるのを読み込み完了の合図にしている。
+表示を消したいときは文字を変えずに `hidden` で隠す（spatial-os#7 では "ready" だけを隠し、一時的なメッセージは数秒で "ready" に戻した）。
+
+## 横スワイプでのアプリ切り替えは、続けて切り替える間は並びを固定する
+「最近使った順」の一覧で隣のアプリへ切り替えるとき、切り替えるたびに開いたアプリを先頭へ移すと、次のスワイプで直前のアプリへ戻り、2 つの間を行き来するだけになる（オーナーから指摘された）。
+続けて切り替えている間は並びを変えず、その位置から 1 つずつ進む。並びの更新は、そのアプリに触れたとき・数秒止まったとき・スイッチャーやホームへ出たときにだけ行う。
 
 ## 既存の失敗と整形のずれ（2026-12-08 時点の main）
 - `cargo test -p compositor --features vertical` は main でも 2 件失敗する（`capture_routes_move_and_up_outside_bounds` と volume のテスト）。CI は features なしで回すので出ない。自分の変更のせいと誤解しない。
