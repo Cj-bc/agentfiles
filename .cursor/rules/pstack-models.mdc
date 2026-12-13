@@ -1,0 +1,19 @@
+---
+description: pstack per-role model choices (overrides skill defaults)
+alwaysApply: true
+---
+# pstack model configuration for Codex. Models and reasoning are separate Task arguments.
+# defaults: 3
+# budget: medium (high)
+feature, refactoring: gpt-6.2-astra (high)
+bug-fix: gpt-6.2-astra (high)
+perf-issue: gpt-6.2-astra (high)
+hillclimb: gpt-6.2-astra (high)
+judgment and prose: gpt-6.2-astra (high)
+arena runners: gpt-6.2-astra (medium), gpt-6.2-sol (medium), gpt-6.1-terra (medium)
+arena cross-judge pool: []
+swarm workers: gpt-6.2-sol (medium)
+interrogate reviewers: gpt-6.2-astra (medium), gpt-6.2-sol (medium), gpt-6.1-terra (medium)
+
+The cross-judge pool is empty because this session exposes only OpenAI models.
+Do not claim cross-vendor review. Use the model and reasoning arguments separately.

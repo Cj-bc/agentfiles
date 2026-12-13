@@ -15,3 +15,9 @@ If you are working for this repository's owner, do following at the end of the s
 4.2. if it's blocked, rewrite it by reflecting the review.
 5.2.1. if it is less than 3 times you asked subagent to review, go back to 4.
 5.2.2. otherwise, create PR to this repository. 
+
+# pstack
+
+Read `.cursor/rules/pstack-models.mdc` for this repository's pstack model choices.
+The configuration uses Codex model names and separate reasoning efforts.
+Apply these choices only when a requested pstack workflow calls for delegation.
