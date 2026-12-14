@@ -1,6 +1,6 @@
 ---
 name: cloud-session
-description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する
+description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する、WebGL2 のページは SwiftShader のヘッドレス Chromium で確かめる
 type: reference
 ---
 
@@ -131,3 +131,9 @@ Rust は入っているが、Deno と wasm-tools がない環境がある。ど�
 - Deno 2.9.8：`curl -fsSL -o deno.zip https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip` で取り、`~/.cargo/bin` に展開する（もともと PATH に入っているので）。github.com のリリースは通る。
 - wasm-tools 1.264.0：`cargo install --locked wasm-tools@1.264.0`（約 2 分）。
 - jco や esbuild は、`deno task build` の中で npm から取れた。
+
+## WebGL2 のページをヘッドレス Chromium で確かめる（2026-12-11、spatial-os）
+クラウドのコンテナでも、プリインストールの Playwright の Chromium を `chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] })` で起動すれば、WebGL2 の canvas が描画された（GPU はない）。
+- canvas の中身は DOM から読めない。ページが `globalThis` に出しているハンドル（spatial-os なら `spatial.host`）の関数を `page.evaluate` で包み、毎フレームの戻り値を保存して読む。
+- 3D 空間の点を狙ってクリックするには、カメラの式（視野角・アスペクト比）から画素座標を自分で計算し、`page.mouse` で送る。
+- `deno task` の実行中に `dl.deno.land` への接続が 403 と出たが、Deno の更新チェックで、ビルドやテストには関係なかった。
