@@ -31,5 +31,5 @@
 - [Nix](nix.md) — 作業前に既存パッケージが今のままで通るか確かめる（lock の hash のずれ）。クラウドでのフレーク入力の 403、FOD の証明書（`nix-store --add-fixed` で回避）、FOD をまとめて取ると 429（通らなければミラーから store を先に埋める）。
 - [kotlinx.serialization](kotlinx-serialization.md) — 引用符付きの数値 `"1,200"` を Long の 1 と読む。手で編集されうるデータでは数値リテラルかを自分で確かめる（「デコーダが受け付けるか」で書いた検証も同じ寛容さを引き継ぐ）。
 - [WebAssembly コンポーネントモデル](wasm-component-model.md) — jco はゲストからの数値のリストを型付き配列で渡す。ゲストへ渡すとき、違う型の型付き配列は黙って壊れる。Rust + wit-bindgen では使わない import は残らない。ワールドに export を足すと既存コンポーネントが壊れるので、include した別ワールドにする。Rust で同名の Guest トレイトには別名を付ける。
-- [Typst](typst.md) — str() は負の数に U+2212 を使うので SVG などに渡す前にハイフンへ置き換える。コードブロックで行をまたぐ式は括弧で囲む。place は縦の位置を書かないと流れの位置に置かれる。calc.round は float。image(bytes(svg)) で描く。クラウドでは GitHub のリリースから typst を入れる。Nix のビルドでは @preview を使えない。QR コードは zxing-cpp で読み取りテスト。
+- [Typst](typst.md) — str() は負の数に U+2212 を使うので SVG などに渡す前にハイフンへ置き換える。コードブロックで行をまたぐ式は括弧で囲む。place は縦の位置を書かないと流れの位置に置かれる。calc.round は float。image(bytes(svg)) で描く。クラウドでは GitHub のリリースから typst を入れる。Nix のビルドでは @preview を使えない。QR コードは zxing-cpp で読み取りテスト。show link に metadata を置いて本文中の link を巻末に集める（content を文字列にするときの要素の判定）。
 - [Deno](deno.md) — deno fmt は整形済みでないファイルの関係ない行まで書き換える（元が --check を通るか先に確かめ、通らなければ自分の差分だけを当て直す）。deno.json の fmt 設定はリポジトリの外のファイルには効かない（`--config` で渡す）。
