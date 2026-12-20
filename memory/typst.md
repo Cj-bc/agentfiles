@@ -1,6 +1,6 @@
 ---
 name: typst
-description: Typst の罠 — str() は負の数に U+2212 を使う（SVG などに渡すと壊れる）、コードブロックで行をまたぐ式は括弧で囲む、place は縦の位置を指定しないと流れの位置に置かれる、calc.round は float を返す。image(bytes(svg)) で描画、Nix のビルドでは @preview を使えない、クラウドでは GitHub のリリースから typst を入れる、QR コードは zxing-cpp で読み取りテスト
+description: Typst の罠 — str() は負の数に U+2212 を使う（SVG などに渡すと壊れる）、コードブロックで行をまたぐ式は括弧で囲む、place は縦の位置を指定しないと流れの位置に置かれる、calc.round は float を返す。image(bytes(svg)) で描画、Nix のビルドでは @preview を使えない、クラウドでは GitHub のリリースから typst を入れる、QR コードは zxing-cpp で読み取りテスト、show link に metadata を置いて本文中の link を巻末に集める
 type: reference
 ---
 
@@ -41,3 +41,13 @@ Nix のサンドボックスからはパッケージを取得できない。QR �
 `pip install zxing-cpp pillow` で入る。描いた PNG を `zxingcpp.read_barcodes(Image.open(png))` で読み、`.text` を元のデータと比べる。
 誤り訂正の全レベル・マスク 0〜7・型番 10 以上（文字数のビット数が変わる）・40・マルチバイト文字を入れておくと、エンコーダの誤りが出る。
 モジュールが 2px を切ると、正しい QR コードでも読み取れなくなる（本の 48pt の QR コードは 150ppi なら読めて 100ppi では読めなかった）。
+
+## 本文中の要素を巻末に集める（miatto-log の参考リンク一覧）
+- `show link: it => { [#metadata((url: it.dest, body: it.body))<my-link>]; it }` のように show ルールで metadata を置けば、呼ぶ側を書き換えずに全部の link を集められる。URL をそのまま書いた自動リンクも link 要素なので拾われる。
+- 一覧自身の中の link も show ルールを通って記録される。`query(selector(<my-link>).before(here()))` で一覧より前のものだけにする。
+- 本文（content）を文字列にするときの判定:
+  - `space` という変数はない。空白要素は `[ ].func()` と比べる。並び（sequence）は `[].func()`。
+  - `--` などの記号は `symbol` 要素になるが、`f == symbol` は一致しない（`symbol` は型）。`it.has("text")` で text・raw・記号をまとめて扱う。
+  - `text(size: ..)[..]` などの書式付きは styled 要素で、中身は `it.child`。
+  - `block` も `body` を持つので、`has("body")` で再帰すると枠ごと文字にしてしまう。再帰する関数（strong・emph・box・link など）を列挙する。
+- 集めた値は `typst eval 'query(<my-label>).map(it => it.value)' --in master.typ` で JSON にして確かめられる（`typst query` は 0.15.1 で非推奨）。
