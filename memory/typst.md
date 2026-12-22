@@ -1,6 +1,6 @@
 ---
 name: typst
-description: Typst の罠 — str() は負の数に U+2212 を使う（SVG などに渡すと壊れる）、コードブロックで行をまたぐ式は括弧で囲む、place は縦の位置を指定しないと流れの位置に置かれる、calc.round は float を返す。image(bytes(svg)) で描画、Nix のビルドでは @preview を使えない、クラウドでは GitHub のリリースから typst を入れる、QR コードは zxing-cpp で読み取りテスト
+description: Typst の罠 — str() は負の数に U+2212 を使う（SVG などに渡すと壊れる）、コードブロックで行をまたぐ式は括弧で囲む、place は縦の位置を指定しないと流れの位置に置かれる、calc.round は float を返す、show の関数で it を返し忘れると要素が黙って消える。image(bytes(svg)) で描画、Nix のビルドでは @preview を使えない、クラウドでは GitHub のリリースから typst を入れる、QR コードは zxing-cpp で読み取りテスト
 type: reference
 ---
 
@@ -17,6 +17,10 @@ type: reference
 ## place の位置
 `place(dx: .., dy: .., body)` は縦の位置合わせを書かないと、直前の要素の下（流れの今の位置）が基準になる。
 `box` の中で画像の上に重ねたいときは `place(top + left, dx: .., dy: .., body)` と書く。
+
+## show の関数が何も返さないと要素ごと消える
+`show heading: it => { show "語": ... }` のように、中に `show` や `set` だけを書いて `it` を返し忘れると、その要素が丸ごと出力から消える。エラーも警告も出ない。最後に `it` を置く。
+テーマの show を変えたら、コンパイルが通ることだけでなく、画像にして見出しなどが残っているか見る。
 
 ## 数値
 - `calc.round(x)` は float を返す。`calc.even` などの int を取る関数に渡すときは `int(...)` で変換する。
