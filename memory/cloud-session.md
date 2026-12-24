@@ -1,6 +1,6 @@
 ---
 name: cloud-session
-description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する
+description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は URL を Google のミラーに置き換えて回避、Android のビルドを環境のセットアップスクリプトに入れる手順、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する
 type: reference
 ---
 
@@ -26,6 +26,8 @@ type: reference
   `compileAndroidMain` / `testAndroidHostTest` を使う。
 
 ## Maven Central の 429 は Google のミラーで回避する
+（2026-12-24 追記：この節の方法だけでは、まだときどき失敗した。settings に `mavenCentral()` があるプロジェクトでは、末尾の「Maven Central の制限は、ミラーを足すより URL を置き換えるほうが確実」を使う。
+`pluginManagement` がプラグインポータルだけのプロジェクトでは、この節の方法も要る。）
 `repo.maven.apache.org` が `429 Too Many Requests` を返し続け、リトライでも通らないことがある（2026-10-14）。
 `https://maven-central.storage-download.googleapis.com/maven2/` は同じ内容を 200 で返すので、リポジトリを触らずに
 `~/.gradle/init.d/mirror.init.gradle.kts` で先頭に差し込む（プラグインポータルも Maven Central へリダイレクトするので
@@ -73,7 +75,7 @@ settingsEvaluated {
 
 ## Wasm のテストを動かす
 `wasmJsNodeTest` も `kotlinWasmToolingSetup` に依存するので動かない。テストのコンパイルと Node での直接実行は [kotlin-multiplatform-testing.md](kotlin-multiplatform-testing.md) を参照。
-`repo.maven.apache.org` が 429 を返したら、まず少し空けてリトライし、通らなければ上の「Maven Central の 429 は Google のミラーで回避する」の init スクリプトを使う。
+`repo.maven.apache.org` が 429 を返したら、まず少し空けてリトライし、通らなければ、末尾の「Maven Central の制限は、ミラーを足すより URL を置き換えるほうが確実」の init スクリプトを使う。
 
 ## シェルの罠: `&&` の連鎖の途中にある `cd`
 `cp ... && cd DIR && cat > index.html` の `cp` が失敗すると、`cd` が飛ばされて、ファイルが元の作業ディレクトリ（ホームなど）に書かれる。
@@ -131,3 +133,32 @@ Rust は入っているが、Deno と wasm-tools がない環境がある。ど�
 - Deno 2.9.8：`curl -fsSL -o deno.zip https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip` で取り、`~/.cargo/bin` に展開する（もともと PATH に入っているので）。github.com のリリースは通る。
 - wasm-tools 1.264.0：`cargo install --locked wasm-tools@1.264.0`（約 2 分）。
 - jco や esbuild は、`deno task build` の中で npm から取れた。
+
+## Android のビルドを環境のセットアップスクリプトに入れる（2026-12-24）
+AGP 9.4.1、Gradle 9.6.0、compileSdk 37.1 のアプリで、Java 25 は導入済み、SDK と Gradle のキャッシュは空の状態から、`:app:assembleDebug` まで約 2 分半で通った。
+- `gradle/gradle-daemon-jvm.properties` が Java 25 を要求していると、Gradle は `api.foojay.io` から取ろうとして 403 で止まる。
+  ホストを許可しなくても、`apt-get install openjdk-25-jdk-headless`（Ubuntu 24.04 の updates にある）で入れれば自動で見つかる。`JAVA_HOME` は 21 のままでよい。
+- パッケージレジストリへのアクセスを許可した環境なら、追加で許可するホストは `dl.google.com` だけでよかった。`maven.google.com` は `dl.google.com` へリダイレクトするので、代わりにならない。
+- SDK の場所は環境変数 `ANDROID_HOME` を環境の設定に入れておく。これも `local.properties` も無いと `SDK location not found` で失敗する。
+- `set -o pipefail` のスクリプトでは、`yes | sdkmanager ...` は `yes` が SIGPIPE で終わって失敗扱いになりうる。`(yes || true) | sdkmanager ...` と書く。
+- スクリプトは、キャッシュを退避し、新しくクローンしたリポジトリの親ディレクトリから通しで試す。途中までのキャッシュが残った状態では通り、空の状態では失敗したことがあった。
+- 1 つのリポジトリのための設定は、全リポジトリ共通の Default ではなく専用の環境に入れる。
+  環境の名前に `+` を入れると、動いているセッションからその環境へ切り替えられない（使えるのは英数字、空白、`.`、`-`、`_`）。
+
+## Maven Central の制限は、ミラーを足すより URL を置き換えるほうが確実（2026-12-24）
+上の「Maven Central の 429 は Google のミラーで回避する」の、ミラーを先頭に足す方法では、まだときどき失敗した。
+ミラーに無いもの（プラグインポータルにしか無い `foojay-resolver` など）は次に Maven Central へ問い合わせ、そこで 429 が返るとビルドが止まるため。
+制限中は、存在するファイルに `retry-after` 付きの 404 が返ることもあり、Gradle には `Could not find ...` と見える。
+Maven Central の URL をミラーに置き換えたら、キャッシュがある状態で `--refresh-dependencies` を付けたビルドが 4 回続けて通り（ログ上、Maven Central への問い合わせは 0 件）、空のキャッシュからのビルドも 1 回通った。
+効くのは settings の `pluginManagement` と `dependencyResolutionManagement` に書かれた `mavenCentral()` だけ。`pluginManagement` に `mavenCentral()` が無いか、プラグインポータルより後にあると、
+ポータルが Maven Central へリダイレクトするので、上の節のようにミラーを先頭にも足す（併用は未確認）。
+`~/.gradle/init.d/maven-central-mirror.init.gradle.kts`:
+```kotlin
+beforeSettings {
+    listOf(pluginManagement.repositories, dependencyResolutionManagement.repositories).forEach { repos ->
+        repos.withType<MavenArtifactRepository>().configureEach {
+            if (url.host == "repo.maven.apache.org") setUrl("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
+    }
+}
+```
