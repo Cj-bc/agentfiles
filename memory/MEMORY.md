@@ -33,3 +33,4 @@
 - [WebAssembly コンポーネントモデル](wasm-component-model.md) — jco はゲストからの数値のリストを型付き配列で渡す。ゲストへ渡すとき、違う型の型付き配列は黙って壊れる。Rust + wit-bindgen では使わない import は残らない。ワールドに export を足すと既存コンポーネントが壊れるので、include した別ワールドにする。Rust で同名の Guest トレイトには別名を付ける。
 - [Typst](typst.md) — str() は負の数に U+2212 を使うので SVG などに渡す前にハイフンへ置き換える。コードブロックで行をまたぐ式は括弧で囲む。place は縦の位置を書かないと流れの位置に置かれる。calc.round は float。show の関数で it を返し忘れると要素が黙って消える。image(bytes(svg)) で描く。クラウドでは GitHub のリリースから typst を入れる。Nix のビルドでは @preview を使えない。QR コードは zxing-cpp で読み取りテスト。
 - [Deno](deno.md) — deno fmt は整形済みでないファイルの関係ない行まで書き換える（元が --check を通るか先に確かめ、通らなければ自分の差分だけを当て直す）。deno.json の fmt 設定はリポジトリの外のファイルには効かない（`--config` で渡す）。
+- [Emacs Lisp](emacs-lisp.md) — クラウド環境では Emacs と evil を apt で入れる（MELPA / ELPA は塞がれていることがある）。apt の `elpa-*` は `-Q` では見つからないので `-q -f package-activate-all`。evil のテキストオブジェクトを batch で確かめる方法。evil を使うファイルは `(require 'evil)` しないとバイトコンパイルに失敗する。
