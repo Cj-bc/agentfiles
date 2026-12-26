@@ -1,6 +1,6 @@
 ---
 name: typst
-description: Typst の罠 — str() は負の数に U+2212 を使う（SVG などに渡すと壊れる）、コードブロックで行をまたぐ式は括弧で囲む、place は縦の位置を指定しないと流れの位置に置かれる、calc.round は float を返す、show の関数で it を返し忘れると要素が黙って消える。image(bytes(svg)) で描画、Nix のビルドでは @preview を使えない、クラウドでは GitHub のリリースから typst を入れる、QR コードは zxing-cpp で読み取りテスト
+description: Typst の罠 — str() は負の数に U+2212 を使う（SVG などに渡すと壊れる）、コードブロックで行をまたぐ式は括弧で囲む、place は縦の位置を指定しないと流れの位置に置かれる、calc.round は float を返す、show の関数で it を返し忘れると要素が黙って消える。image(bytes(svg)) で描画、Nix のビルドでは @preview を使えない、クラウドでは GitHub のリリースから typst を入れる、QR コードは zxing-cpp で読み取りテスト、入稿用のアウトライン化は Ghostscript の -dNoOutputFonts
 type: reference
 ---
 
@@ -45,3 +45,13 @@ Nix のサンドボックスからはパッケージを取得できない。QR �
 `pip install zxing-cpp pillow` で入る。描いた PNG を `zxingcpp.read_barcodes(Image.open(png))` で読み、`.text` を元のデータと比べる。
 誤り訂正の全レベル・マスク 0〜7・型番 10 以上（文字数のビット数が変わる）・40・マルチバイト文字を入れておくと、エンコーダの誤りが出る。
 モジュールが 2px を切ると、正しい QR コードでも読み取れなくなる（本の 48pt の QR コードは 150ppi なら読めて 100ppi では読めなかった）。
+
+## 入稿用に文字をアウトライン化する
+Typst 0.15.1 の `typst compile` で作った PDF は、Ghostscript（10.08.0 で確認）で後から変換できる:
+`gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -dNoOutputFonts -dCompatibilityLevel=1.7 -dAutoRotatePages=/None -sColorConversionStrategy=LeaveColorUnchanged -sOutputFile=out.pdf in.pdf`
+画像があるときは、縮小と再圧縮を止める `-dDownsample{Color,Gray,Mono}Images=false`、`-dAutoFilter{Color,Gray}Images=false`、`-d{Color,Gray}ImageFilter=/FlateEncode` も付ける（波括弧は略記。実際は1つずつ書く）。
+TrimBox・BleedBox は残る。32 ページの本で 2.4MB が 10MB になった。
+確認は `pdffonts out.pdf` が見出しの2行だけになることと、変換前後を `pdftocairo -png` で画像にして比べること。
+文字の縁のにじみは変わるので画素は完全には一致しない。文字の欠けや位置のずれがないかを見る。
+検索やコピーはできなくなるので、入稿専用にして、閲覧用には元の PDF を残す。
+gs がなければ `nix build nixpkgs#ghostscript` で入る。
