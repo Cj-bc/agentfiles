@@ -1,6 +1,6 @@
 ---
 name: typst
-description: Typst の罠 — str() は負の数に U+2212 を使う（SVG などに渡すと壊れる）、コードブロックで行をまたぐ式は括弧で囲む、place は縦の位置を指定しないと流れの位置に置かれる、calc.round は float を返す、show の関数で it を返し忘れると要素が黙って消える。image(bytes(svg)) で描画、Nix のビルドでは @preview を使えない、クラウドでは GitHub のリリースから typst を入れる、QR コードは zxing-cpp で読み取りテスト
+description: Typst の罠 — str() は負の数に U+2212 を使う（SVG などに渡すと壊れる）、コードブロックで行をまたぐ式は括弧で囲む、place は縦の位置を指定しないと流れの位置に置かれる、calc.round は float を返す、show の関数で it を返し忘れると要素が黙って消える。image(bytes(svg)) で描画、Nix のビルドでは @preview を使えない、クラウドでは GitHub のリリースか pip で typst を入れる、packages.typst.org が塞がれていたら @preview は raw.githubusercontent.com から取る、QR コードは zxing-cpp で読み取りテスト
 type: reference
 ---
 
@@ -37,6 +37,13 @@ SVG の文字列を作って `image(bytes(svg), format: "svg", width: .., height
 `curl -sSLf -o t.tar.xz https://github.com/typst/typst/releases/latest/download/typst-x86_64-unknown-linux-musl.tar.xz && tar xf t.tar.xz && cp */typst /usr/local/bin/`
 `typst compile` に渡すファイルは `--root` の下に置く（scratchpad のファイルを `--root <repo>` で渡すと「source file must be contained in project root」）。
 `--ppi 200` を付けて出力名に `{p}` を入れると、ページごとの PNG になる。`--pages 13-14` で一部のページだけ出せる。
+
+バイナリの代わりに `pip install typst`（Python バインディング）でも動く。`typst.compile("a.typ", output="a.png", format="png", ppi=130, font_paths=["assets/fonts"])`。
+
+### packages.typst.org が塞がれているとき
+`@preview` の取得が `Proxy failed to connect` で失敗したら、公式の typst/packages リポジトリから取ってキャッシュに置く（raw.githubusercontent.com は通ることが多い）。
+置き場所は `~/.cache/typst/packages/preview/<名前>/<版>/`、取得元は `https://raw.githubusercontent.com/typst/packages/main/packages/preview/<名前>/<版>/<ファイル>`。
+先に `typst.toml` を取り、`entrypoint` のファイル名を見る（`lib.typ` とは限らない。rubby 0.10.2 は `rubby.typ`）。entrypoint が別のファイルを import していれば、それも取る。
 
 ## Nix でビルドするリポジトリでは @preview を使えない
 Nix のサンドボックスからはパッケージを取得できない。QR コードなどは自前で書く（miatto-log の `packages/qrcode` は Typst だけのエンコーダ）。
