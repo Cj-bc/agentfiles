@@ -1,6 +1,6 @@
 ---
 name: compose-multiplatform
-description: Compose Multiplatform のリソースによる多言語化と Kotlin/Wasm の罠 — Wasm では stringResource が非同期で最初は空文字、Wasm にはシステムフォントが無い、保存値に表示文字列を使わない、SVG のパスからアイコンを作る、トークンは CompositionLocal で配る、kotlinx-datetime の YearMonth と保存形式、Compose 1.7.3 の DatePicker は Wasm で kotlinx-datetime 0.7 以降の通常版だと落ちる、1.12 へ上げるときの罠（依存アクセサの非推奨、SwipeToDismissBox の onDismiss と復元される状態）
+description: Compose Multiplatform のリソースによる多言語化と Kotlin/Wasm の罠 — Wasm では stringResource が非同期で最初は空文字、Wasm にはシステムフォントが無い、保存値に表示文字列を使わない、SVG のパスからアイコンを作る、トークンは CompositionLocal で配る、kotlinx-datetime の YearMonth と保存形式、Compose 1.7.3 の DatePicker は Wasm で kotlinx-datetime 0.7 以降の通常版だと落ちる、1.12 へ上げるときの罠（依存アクセサの非推奨、SwipeToDismissBox の onDismiss と復元される状態）、月めくりのカレンダーを HorizontalPager で作る、画面の状態を Route に持たせて残す
 type: reference
 ---
 
@@ -81,3 +81,16 @@ Material の `colorScheme` も同じ値に揃えておくと、`DatePicker` や 
   状態を `remember` で持てば直る。`SwipeToDismissBoxDefaults.positionalThreshold` は getter が `@Composable` なので `remember {}` の中では呼べない。先に変数へ取る:
   `val t = SwipeToDismissBoxDefaults.positionalThreshold; val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, t) }`。
   ライブラリを上げたら、更新前のビルドでも同じ操作をして比べると、もともとの不具合か回帰かを切り分けられる。
+
+## 月めくりのカレンダーを HorizontalPager で作る（2026-12-27、CMP 1.7.3）
+- 1 ページ = 1 か月とし、ページ番号を `年 * 12 + 月 - 1` にすると、基準の月を持たずに相互に変換できる。
+- 状態の流れは「pager → 画面の状態」の一方向にする。月を変える操作（スワイプ・`<` `>`・「今日」）は pager を動かし、
+  `snapshotFlow { pager.currentPage }` で画面の状態に反映する。双方向に同期すると、連打で中断されたアニメーションが月を巻き戻す恐れがあると考えて避けた（実際に試したわけではない）。
+- 例外は、今月の別の日を選んでいるときの「今日」。ページが変わらず `snapshotFlow` が流れないので、選択日は画面の状態を直接変えて戻す。
+- `snapshotFlow` は購読した直後にも今のページを流す。月が変わったときに選択日などをリセットするなら、今の月と同じ値は無視する。
+- 連打で押した回数だけ進めるには、`currentPage` ではなく `animateScrollToPage(pager.targetPage + 1)` にする。
+- 上を固定して下だけスクロールさせる画面は、横向きのスマホで下の場所がなくなる。`BoxWithConstraints` で高さを見て、低ければ全体を 1 つの `LazyColumn` にする。
+
+## 上に別の画面を開いても画面の状態を残す
+`when (navigator.route)` で画面を切り替える作りでは、別の画面を開くと元の画面がコンポジションから外れ、`remember` した絞り込みや選択が消える。
+画面の状態を `@Stable` なクラスにまとめて Route のインスタンスに持たせると、スタックにある間は残り、閉じれば一緒に消える（2026-12-27）。
