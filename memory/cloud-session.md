@@ -1,6 +1,6 @@
 ---
 name: cloud-session
-description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する
+description: Claude Code のクラウドセッション（プロキシ経由のネットワーク）でのビルドと動作確認の罠 — Google Maven は環境次第で塞がれる（通れば Android SDK を自分で入れる）、codeload.github.com と api.github.com が塞がれている（flake 入力は git で取る）、Maven Central の 429 は Google のミラーで回避、Playwright での canvas 操作の罠、PR のスクリーンショットは Artifact で、auto mode では merge --ff-only、Kotlin/Wasm を webpack なしで Chromium に出す方法、PR の base は作業ブランチの元のブランチにする、環境の Gradle が古くて AGP が動かなければ ./gradlew、`rm -rf "$VAR"` は安全チェックで止まるので mktemp -d を使う、Compose (Wasm) の画面は Playwright を開いたままにする小さな HTTP サーバー越しに 1 手ずつ操作する、タッチのスワイプは CDP で再現する
 type: reference
 ---
 
@@ -131,3 +131,10 @@ Rust は入っているが、Deno と wasm-tools がない環境がある。ど�
 - Deno 2.9.8：`curl -fsSL -o deno.zip https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip` で取り、`~/.cargo/bin` に展開する（もともと PATH に入っているので）。github.com のリリースは通る。
 - wasm-tools 1.264.0：`cargo install --locked wasm-tools@1.264.0`（約 2 分）。
 - jco や esbuild は、`deno task build` の中で npm から取れた。
+
+## Compose (Wasm) でタッチのスワイプを再現する（2026-12-27）
+`newContext({ hasTouch: true })` と CDP の `Input.dispatchTouchEvent` で、`HorizontalPager` の月送りも `LazyColumn` のスクロールも `SwipeToDismissBox` も動いた:
+`const cdp = await context.newCDPSession(page)` → `touchStart` → `touchMove` を 12 回ほど（12ms おき） → `touchEnd`（`touchPoints: []`）。
+1 回分は `await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })`。
+上の「canvas を Playwright で操作するときの罠」のマウスのドラッグでも `SwipeToDismissBox` は動くが、pager や LazyColumn のドラッグはタッチで確かめた（マウスでは試していない。Compose のスクロールは既定でマウスのドラッグに反応しないはず）。
+途中の `touchMove` でスクリーンショットを撮ると、指を動かしている最中の表示も確かめられる。
