@@ -1,6 +1,6 @@
 ---
 name: github-actions
-description: GitHub Actions で Secrets を使うワークフローを書くときの知見 — Action を SHA で固定する手順（git ls-remote と ^{}、公開日の確認）、Environment の Secrets は composite action に inputs で渡す（再利用可能なワークフローでは空だった）、ログのマスクから短い Secret の値が分かる、Secrets のジョブと書き込み権限のジョブを分ける、setup-gradle のキャッシュの既定、actionlint をクラウドで動かす、Android の署名を環境変数から作る、GitHub App の Web フローは PKCE でも client_secret が必須。ubuntu-latest は 2026-11 時点で Ubuntu 26.04 になり、coreutils が uutils のマルチコールバイナリ（`/bin/sleep` を別名でコピーすると動かない）。コンフリクト中の PR には pull_request の CI が走らない
+description: GitHub Actions で Secrets を使うワークフローを書くときの知見 — Action を SHA で固定する手順（git ls-remote と ^{}、公開日の確認）、Environment の Secrets は composite action に inputs で渡す（再利用可能なワークフローでは空だった）、ログのマスクから短い Secret の値が分かる、Secrets のジョブと書き込み権限のジョブを分ける、setup-gradle のキャッシュの既定、actionlint をクラウドで動かす、Android の署名を環境変数から作る、GitHub App の Web フローは PKCE でも client_secret が必須。ubuntu-latest は 2026-11 時点で Ubuntu 26.04 になり、coreutils が uutils のマルチコールバイナリ（`/bin/sleep` を別名でコピーすると動かない）。コンフリクト中の PR には pull_request の CI が走らない。release の公開時に成果物を添付するときの注意（同名ファイル、immutable releases、actions.lock、ワークフローを足す前のタグでは動かない、クラウドからは添付できない）
 type: reference
 ---
 
@@ -81,3 +81,15 @@ PKCE（S256 のみ）に対応しているが、トークンの交換とリフ�
 flix-agent#16 では、最後の CI が 11/18、テストの追加が 11/22 で、コンフリクトを解消して初めて CI が走り、上の uutils の失敗が見つかった。
 コンフリクトを解消した後に CI が落ちたら、マージのせいと決めつけず、ブランチで最後に CI が走った日時（GitHub MCP の `actions_list` で `list_workflow_runs` をブランチで絞る）と、
 落ちたテストが足された日時（`git log -S <テスト名>`）を比べる。
+
+## release の公開時にビルドした成果物を添付する（2026-12-28、miatto-log#58・#59）
+v0.1.1 の release で動作を確認した（2 つのワークフローが 1 つの release に別々に添付しても問題なかった）。
+- `on: release: types: [published]` を使う。プレリリースの公開でも動き、下書きの保存では動かない。ワークフローはタグの時点のファイルで動くので、追加したコミットより前のタグでは動かない（エラーも run も出ない。v0.1.0 で実際に起きた）。release を作る前に、タグが指すコミットを確かめるよう伝える。
+- 別のワークフローが `GITHUB_TOKEN` で作った release では動かない（`GITHUB_TOKEN` によるイベントは、`workflow_dispatch` などを除き新しい run を起こさない）。
+- 添付のジョブは `gh run download "$GITHUB_RUN_ID" --name <artifact>`（`actions: read`）と `gh release upload "$TAG" ... --clobber`（`contents: write`）で書ける。checkout しないので `GH_REPO` を渡す。
+- release の添付ファイルはフォルダを持てず、同じ名前は共存できない。フォルダで分けた同名のファイルは、名前を変えてから添付する。
+- immutable releases が有効なリポジトリでは、公開後に添付できない。下書きの release に添付してから公開する形にする。
+- `.github/workflows/actions.lock` は `gh actions-lock` が生成するもので、手で編集しない。クラウドではこの拡張を入れられなかった（リポジトリへのアクセスが 403）。既存のワークフローなら、新しい Action を足さずに `gh` で済ませれば lock を変えなくてよい。
+  ワークフローのファイルを増やしたら、同じ Action しか使わなくても lock の更新が要る。ソースを clone して `go build` すれば `--verify-local`（オフラインの登録漏れの検査）は動くが、lock の生成は他リポジトリの API が 403 で失敗するので、オーナーに `gh actions-lock` の実行を頼む。
+- クラウドセッションからは release に添付できない（`gh release upload` は GraphQL、アップロードの API は JSON 以外の本文がプロキシで拒否される）。artifact のダウンロードも `*.blob.core.windows.net` が塞がれていてできなかった（2026-12 時点）。添付はワークフローに任せるか、オーナーに頼む。
+- artifact の zip をブラウザがマルウェアと誤検知したことがある（release の添付では出なかった）。Upload artifact のログか API の `digest` の SHA256 と、手元の zip のハッシュを比べれば、同じファイルか確かめられる（改変がないことの確認で、無害の証明ではない。Windows Defender のスキャンも併せて頼んだ）。
